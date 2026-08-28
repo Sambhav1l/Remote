@@ -36,16 +36,6 @@
   <h1 class="title">GLOBAL TANK</h1>
   
   <div class="card">
-    <span class="card-label">Supabase Project URL</span>
-    <input type="text" id="supaUrl" class="input-field" value="https://hhsqubapbwwjzkwddyuz.supabase.co">
-  </div>
-
-  <div class="card">
-    <span class="card-label">Supabase Anon Key</span>
-    <input type="password" id="supaKey" class="input-field" placeholder="Paste your anon key here">
-  </div>
-
-  <div class="card">
     <span class="card-label">Target Runtime (Mins)</span>
     <input type="number" id="runMins" class="input-field" value="15">
   </div>
@@ -55,7 +45,10 @@
 </main>
 
 <script>
-// ✨ BULLETPROOF DEVICE FINGERPRINTING ✨
+// ✨ HARDCODED SUPABASE CREDENTIALS (LOCKED IN MATRIX) ✨
+const SUPA_URL = "https://hhsqubapbwwjzkwddyuz.supabase.co";
+const SUPA_KEY = "sb_publishable_ftV8JBbcX7aVH1NTxYWSYg_1ew0j0EQ";
+
 function getCleanDeviceName() {
   const w = window.screen.width, h = window.screen.height, ua = navigator.userAgent;
   if ((w === 1081 && h === 2401) || (w === 2401 && h === 1081)) return "Vivo_X80";
@@ -72,15 +65,8 @@ const globalBtn = document.getElementById('globalBtn');
 const statusMsg = document.getElementById('statusMsg');
 
 globalBtn.addEventListener('click', async () => {
-  const url = document.getElementById('supaUrl').value.trim();
-  const key = document.getElementById('supaKey').value.trim();
   const mins = parseInt(document.getElementById('runMins').value) || 15;
   const clientName = getCleanDeviceName();
-
-  if(!url || !key) {
-    statusMsg.innerText = "Error: Missing Supabase credentials! 😭";
-    return;
-  }
 
   isMotorActive = !isMotorActive;
   const commandVal = isMotorActive ? "ON" : "OFF";
@@ -90,12 +76,12 @@ globalBtn.addEventListener('click', async () => {
   statusMsg.innerText = "Yeeting command to cloud... 🚀";
 
   try {
-    const response = await fetch(url + "/rest/v1/tank_commands", {
+    const response = await fetch(SUPA_URL + "/rest/v1/tank_commands", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "apikey": key,
-        "Authorization": "Bearer " + key,
+        "apikey": SUPA_KEY,
+        "Authorization": "Bearer " + SUPA_KEY,
         "Prefer": "return=minimal"
       },
       body: JSON.stringify({
@@ -109,7 +95,7 @@ globalBtn.addEventListener('click', async () => {
       statusMsg.innerText = "Success! Cloud command dispatched. 💯";
     } else {
       statusMsg.innerText = "Cloud Error: Fumbled the bag. 💔";
-      isMotorActive = !isMotorActive; // Revert state on fail
+      isMotorActive = !isMotorActive;
       globalBtn.innerText = isMotorActive ? "GLOBAL STOP" : "GLOBAL START";
       globalBtn.classList.toggle('running', isMotorActive);
     }
