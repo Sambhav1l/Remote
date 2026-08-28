@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Retro Tank Global Control</title>
+<style>
+  :root {
+    --bg-dark: #08080c;
+    --panel-bg: rgba(14, 15, 23, 0.92);
+    --panel-border: #ff007f;
+    --cyan: #00f0ff;
+    --neon-yellow: #ffe600;
+    --neon-green: #00ff88;
+    --neon-red: #ff2a5f;
+    --neon-purple: #b026ff;
+    --text-dim: #7982a9;
+    --card-bg: rgba(8, 10, 18, 0.85);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Courier New', Courier, monospace; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100vh; display: flex; justify-content: center; align-items: center; background-color: var(--bg-dark); background-image: radial-gradient(circle at 50% 10%, rgba(176, 38, 255, 0.22) 0%, transparent 60%); padding: 40px 12px; }
+  .console { width: 100%; max-width: 420px; background: var(--panel-bg); border: 2px solid var(--panel-border); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 0 35px rgba(255, 0, 127, 0.35); }
+  .title { font-size: 24px; font-weight: 900; letter-spacing: 3px; color: var(--neon-yellow); text-align: center; text-shadow: 0 0 10px rgba(255, 230, 0, 0.7); }
+  .card { background: var(--card-bg); border: 1.5px solid rgba(0, 240, 255, 0.35); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card-label { font-size: 10px; letter-spacing: 1.5px; color: var(--text-dim); text-transform: uppercase; }
+  .input-field { width: 100%; background: #000; border: 1px solid var(--cyan); color: var(--cyan); padding: 10px; border-radius: 8px; font-size: 14px; outline: none; }
+  .arcade-btn { width: 100%; height: 68px; border: none; border-radius: 20px; cursor: pointer; background: radial-gradient(circle at 50% 25%, #ff4b6b, #aa002a 75%); box-shadow: 0 8px 0 #600015; color: #fff; font-size: 16px; font-weight: 900; text-transform: uppercase; transition: transform 0.08s ease; }
+  .arcade-btn.running { background: radial-gradient(circle at 50% 25%, #00ff9d, #008f53 75%); box-shadow: 0 8px 0 #00502e; }
+  .arcade-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #600015; }
+  .status-msg { text-align: center; font-size: 12px; color: var(--neon-green); min-height: 18px; }
+</style>
+</head>
+<body>
+
+<main class="console">
+  <h1 class="title">GLOBAL TANK</h1>
+  
+  <div class="card">
+    <span class="card-label">Supabase Project URL</span>
+    <input type="text" id="supaUrl" class="input-field" value="https://hhsqubapbwwjzkwddyuz.supabase.co">
+  </div>
+
+  <div class="card">
+    <span class="card-label">Supabase Anon Key</span>
+    <input type="password" id="supaKey" class="input-field" placeholder="Paste your anon key here">
+  </div>
+
+  <div class="card">
+    <span class="card-label">Target Runtime (Mins)</span>
+    <input type="number" id="runMins" class="input-field" value="15">
+  </div>
+
+  <button class="arcade-btn" id="globalBtn">GLOBAL START</button>
+  <div class="status-msg" id="statusMsg">System Ready.</div>
+</main>
+
+<script>
+// ✨ BULLETPROOF DEVICE FINGERPRINTING ✨
+function getCleanDeviceName() {
+  const w = window.screen.width, h = window.screen.height, ua = navigator.userAgent;
+  if ((w === 1081 && h === 2401) || (w === 2401 && h === 1081)) return "Vivo_X80";
+  if ((w === 1080 && h === 2363) || (w === 2363 && h === 1080)) return "Realme_15";
+  if (/Samsung.*Z.*Fold|SM-F9|SM-F7/i.test(ua)) return "Samsung_Galaxy_Z_Fold";
+  if (/iPhone/i.test(ua)) return "iPhone_Device";
+  if (/Windows/i.test(ua)) return "Windows_Laptop_PC";
+  if (/Macintosh|MacIntel/i.test(ua)) return "MacBook_Laptop";
+  return "Web_Browser_Client";
+}
+
+let isMotorActive = false;
+const globalBtn = document.getElementById('globalBtn');
+const statusMsg = document.getElementById('statusMsg');
+
+globalBtn.addEventListener('click', async () => {
+  const url = document.getElementById('supaUrl').value.trim();
+  const key = document.getElementById('supaKey').value.trim();
+  const mins = parseInt(document.getElementById('runMins').value) || 15;
+  const clientName = getCleanDeviceName();
+
+  if(!url || !key) {
+    statusMsg.innerText = "Error: Missing Supabase credentials! 😭";
+    return;
+  }
+
+  isMotorActive = !isMotorActive;
+  const commandVal = isMotorActive ? "ON" : "OFF";
+  
+  globalBtn.innerText = isMotorActive ? "GLOBAL STOP" : "GLOBAL START";
+  globalBtn.classList.toggle('running', isMotorActive);
+  statusMsg.innerText = "Yeeting command to cloud... 🚀";
+
+  try {
+    const response = await fetch(url + "/rest/v1/tank_commands", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": key,
+        "Authorization": "Bearer " + key,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        command: commandVal,
+        client_device: clientName,
+        duration: isMotorActive ? mins : 0
+      })
+    });
+
+    if(response.ok) {
+      statusMsg.innerText = "Success! Cloud command dispatched. 💯";
+    } else {
+      statusMsg.innerText = "Cloud Error: Fumbled the bag. 💔";
+      isMotorActive = !isMotorActive; // Revert state on fail
+      globalBtn.innerText = isMotorActive ? "GLOBAL STOP" : "GLOBAL START";
+      globalBtn.classList.toggle('running', isMotorActive);
+    }
+  } catch(err) {
+    statusMsg.innerText = "Network Error! Check connection.";
+    isMotorActive = !isMotorActive;
+  }
+});
+</script>
+
+</body>
+</html>
